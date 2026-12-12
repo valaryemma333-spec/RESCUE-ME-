@@ -1,10 +1,9 @@
+
 name: Build RESCUE ME APK
 
 on:
-  workflow_dispatch:
   push:
-    paths:
-      - '.github/workflows/android.yml'
+  workflow_dispatch:
 
 jobs:
   build:
@@ -12,30 +11,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          distribution: temurin
           java-version: '17'
+          distribution: 'temurin'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Extract project
+      - name: Unzip Project
         run: |
-          mkdir -p source
-          unzip -q RESCUE_ME_Android_Project.zip -d source
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
+          unzip RESCUE_ME_Android_Project.zip
+          ls -R
 
       - name: Build APK
-        working-directory: source
-        run: gradle assembleDebug
+        run: |
+          GRADLEW_PATH=$(find . -name "gradlew" | head -n 1)
+          echo "Found gradlew at $GRADLEW_PATH"
+          chmod +x "$GRADLEW_PATH"
+          DIR=$(dirname "$GRADLEW_PATH")
+          cd "$DIR"
+          ./gradlew assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: rescue-me-debug-apk
-          path: source/app/build/outputs/apk/debug/app-debug.apk
+          name: RESCUE-ME-APK
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
